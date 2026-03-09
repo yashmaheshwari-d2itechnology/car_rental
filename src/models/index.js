@@ -1,0 +1,11 @@
+export { default as User } from "./user.model";
+export { default as Usertype } from "./userType.model";
+export { default as Useraddress } from "./userAddress.model";
+export { default as Otpstatus } from "./otpStatus.model";
+export { default as Session } from "./session.model";
+export { default as Location } from "./location.model";
+export { default as Registeredvehicle } from "./registeredVehicle.model";
+export { default as Vehicletype } from "./vehicleType.model";
+export { default as Vehiclespecification } from "./vehicleSpecification.model";
+export { default as Userbooking } from "./userBooking.model";
+export { default as Transaction } from "./transaction.model";
