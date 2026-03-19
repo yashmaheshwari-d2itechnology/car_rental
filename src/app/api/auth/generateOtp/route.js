@@ -116,10 +116,27 @@ export async function POST(req) {
     otpRecord.is_verified = false
     await otpRecord.save()
   }
+  try {
+    if (email) {
+      const emailRes = await sendOtpEmail(email, otp)
 
-  return NextResponse.json({
-    success: true,
-    message: "OTP sent",
-    otp, // remove in production
-  })
+      if (!emailRes.success) {
+        return NextResponse.json({
+          success: false,
+          message: "Failed to send OTP email",
+        })
+      }
+    }
+    return NextResponse.json({
+      success: true,
+      message: "OTP sent successfully",
+    })
+  } catch (error) {
+    console.error("OTP Send Error:", error)
+
+    return NextResponse.json({
+      success: false,
+      message: "Error sending OTP",
+    })
+  }
 }
