@@ -10,7 +10,10 @@ import {
   Vehiclespecification,
   Userbooking,
   Transaction,
-} from "../../temp";
+} from "@/models";
+
+//backend
+
 
 export const COLLECTION_NAME = {
   USER: User,
@@ -25,3 +28,9 @@ export const COLLECTION_NAME = {
   USER_BOOKING: Userbooking,
   TRANSACTION: Transaction,
 };
+
+
+
+
+
+//frontend

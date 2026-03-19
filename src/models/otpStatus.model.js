@@ -5,6 +5,11 @@ const otpStatusSchema = new mongoose.Schema({
     type: String,
     match: [/^[0-9]{10}$/, "Please enter a valid 10-digit phone number"],
   },
+  email: {
+    type: String,
+    match: [/.+@.+\..+/, "Please enter a valid email address"],
+    default: null,
+  },
   otp: {
     type: Number,
     min: 100000,

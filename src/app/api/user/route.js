@@ -31,6 +31,16 @@ export async function GET(req) {
     if (searchParams.get("verification_status")) {
       filter.verification_status = searchParams.get("verification_status");
     }
+
+    // Allow fetching by phone or email (useful for client-side auth lookups)
+    if (searchParams.get("phone")) {
+      filter.phone = searchParams.get("phone");
+    }
+
+    if (searchParams.get("email")) {
+      filter.email = searchParams.get("email");
+    }
+
     const users = await getPaginatedRecords(
       COLLECTION_NAME.USER,
       filter,

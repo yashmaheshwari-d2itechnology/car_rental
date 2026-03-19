@@ -11,21 +11,33 @@ const userSchema = new mongoose.Schema({
     type: String,
     match: [/.+@.+\..+/, "Please enter a valid email address"],
     default: null,
+    unique: true,
   },
   phone: {
     type: String,
     match: [/^[0-9]{10}$/, "Please enter a valid 10-digit phone number"],
     default: null,
+    unique: true,
   },
-  user_type: [{ 
+  user_type: { 
     type: mongoose.Schema.Types.ObjectId, 
     ref: "Usertype",
     default: null,
-  }],
+  },
   driving_license_no: {
     type: String,
     default: null,
-  },                                                                               //can add match here don't know how
+  },                                                                             
+  aadhar_no: {
+    type: String,
+    match: [/^[0-9]{12}$/, "Please enter a valid 12-digit Aadhar number"],
+    default: null,
+  },
+  pan_card_no: {
+    type: String,
+    match: [/^[A-Z]{5}[0-9]{4}[A-Z]$/, "Please enter a valid PAN card number"],
+    default: null,
+  },
   user_address: {
     type: mongoose.Schema.Types.ObjectId,
     ref: "Useraddress",
@@ -40,6 +52,10 @@ const userSchema = new mongoose.Schema({
     type: String,
     enum: ["Pending", "Verified", "Rejected"],
     default: "Pending",
+  },
+  additional_details: {
+    type: String,
+    default: null,
   },
 });
 
