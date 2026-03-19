@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label"
 import { Spinner } from "@/components/ui/spinner"
 import { ArrowLeft, Mail, Phone } from "lucide-react"
 import { STEP, LABELS } from "@/utils/uiconstants"
+import { toast } from "react-toastify"
 
 export default function Login() {
   const router = useRouter()
@@ -38,7 +39,7 @@ export default function Login() {
       if (data.success) {
         setStep(STEP.OTP)
       } else {
-        alert(data.message)
+        toast.error(data.message)
       }
     } catch (err) {
       console.error(err)
@@ -70,7 +71,7 @@ export default function Login() {
             router.push("/vendor/dashboard")
           }
         } else {
-          alert(data.message)
+          toast.error(data.message)
         }
       } catch (err) {
         console.error(err)

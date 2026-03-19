@@ -1,5 +1,7 @@
 import { Geist, Geist_Mono } from 'next/font/google'
 import './globals.css'
+import Toaster from '../components/ToastProvider'
+
 
 const geist = Geist({ 
   subsets: ["latin"],
@@ -20,6 +22,7 @@ export default function RootLayout({ children }) {
     <html lang="en" suppressHydrationWarning>
       <body className={`${geist.variable} ${geistMono.variable} font-sans antialiased`}>
           {children}
+          <Toaster />
       </body>
     </html>
   );

@@ -12,6 +12,7 @@ import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { ArrowLeft, Mail, User, Car, Phone } from "lucide-react"
 import { STEP, LABELS } from "@/utils/uiconstants"
+import { toast } from "react-toastify"
 
 export default function Signup() {
   const router = useRouter()
@@ -48,7 +49,7 @@ export default function Signup() {
       if (data.success) {
         setStep(STEP.OTP)
       } else {
-        alert(data.message)
+        toast.error(data.message)
       }
     } catch (err) {
       console.error(err)
@@ -83,7 +84,7 @@ export default function Signup() {
           if (data.role === "customer") router.push("/customer/dashboard")
           if (data.role === "vendor") router.push("/vendor/dashboard")
         } else {
-          alert(data.message)
+          toast.error(data.message)
         }
       } catch (err) {
         console.error(err)

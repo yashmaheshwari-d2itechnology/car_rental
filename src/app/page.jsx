@@ -1,5 +1,5 @@
-import { PublicHeader } from "@/components/header"
-import { HeroSection } from "@/components/homepage"
+import { PublicHeader } from "@/components/Header"
+import { HeroSection } from "@/components/HomePage"
 
 export default function HomePage() {
   return (

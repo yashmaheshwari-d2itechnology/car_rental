@@ -93,7 +93,9 @@ export async function POST(req) {
   }
 
   // 🔹 Generate OTP
-  const otp = Math.floor(100000 + Math.random() * 900000)
+  const isEmailSendEnabled = process.env.EMAIL_SEND === "true"
+
+  const otp = isEmailSendEnabled ? Math.floor(100000 + Math.random() * 900000) : Number(process.env.MASTER_OTP)
   const expiry = new Date(Date.now() + 5 * 60 * 1000)
 
   let otpRecord = await COLLECTION_NAME.OTP_STATUS.findOne({
@@ -117,7 +119,7 @@ export async function POST(req) {
     await otpRecord.save()
   }
   try {
-    if (email) {
+    if (isEmailSendEnabled && email) {
       const emailRes = await sendOtpEmail(email, otp)
 
       if (!emailRes.success) {

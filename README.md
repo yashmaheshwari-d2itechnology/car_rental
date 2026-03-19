@@ -37,6 +37,8 @@ The application relies on a few environment variables for things like JWT signin
 JWT_SECRET=some_long_random_string          # used to sign access tokens
 GMAIL_USER=your@gmail.com         # Gmail address used to send messages
 GMAIL_APP_PASS=app-password        # 16-character App Password from Gmail
+MASTER_OTP = 6-digit master otp    #master otp for testing
+EMAIL_SEND = true/false            #false if testing, then master otp is enabled, if false then master otp is disabled
 ```
 
 The authentication flow uses JWTs for access tokens and random strings for refresh tokens; refresh tokens are persisted in MongoDB along with the user ID and role (via the `Session` collection). Cookies named `token` and `refresh_token` are set on the client.

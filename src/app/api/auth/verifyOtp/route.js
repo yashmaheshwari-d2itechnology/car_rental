@@ -43,10 +43,10 @@ export async function POST(req) {
   let resolvedRole = null
   if (isSignup) {
     if (!name) {
-      return NextResponse.json({ success: false, message: "Name is required for signup" })
+      return NextResponse.json({ success: false, message: "Name is required" })
     }
     if (!role) {
-      return NextResponse.json({ success: false, message: "Role is required for signup" })
+      return NextResponse.json({ success: false, message: "Role is required" })
     }
 
     const roleDoc = await COLLECTION_NAME.USER_TYPE.findOne({ role })

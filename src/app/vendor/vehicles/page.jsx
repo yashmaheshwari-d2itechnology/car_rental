@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
+import { toast } from "react-toastify"
 import VehicleList from "@/components/vendor/VehicleList"
 
 export default function VendorVehicles() {
@@ -24,7 +25,7 @@ export default function VendorVehicles() {
         if (data.success) {
           setRefreshKey(prev => prev + 1)
         } else {
-          alert(data.message)
+          toast.error(data.message)
         }
       } catch (error) {
         console.error("Failed to delete vehicle", error)
