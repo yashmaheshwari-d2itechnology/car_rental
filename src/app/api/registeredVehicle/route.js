@@ -1,29 +1,47 @@
 import { connectDB } from "@/lib/db";
 import { COLLECTION_NAME } from "@/utils/constants";
 import { createRecord, getPaginatedRecords, countRecords } from "@/utils/queryBuilder";
+import path from "path"
+import fs from "fs"
 
 export async function POST(req) {
   try {
-    await connectDB();
+    await connectDB()
 
-    const body = await req.json();
+    const formData = await req.formData()
+
+    const body = Object.fromEntries(formData)
+
+    const files = formData.getAll("vehicle_images")
+    const imageUrls = []
+
+    for (const file of files) {
+      if (file && file.name) {
+        const bytes = await file.arrayBuffer()
+        const buffer = Buffer.from(bytes)
+
+        const fileName = Date.now() + "-" + file.name
+        const filePath = path.join(process.cwd(), "public/uploads", fileName)
+
+        fs.writeFileSync(filePath, buffer)
+
+        imageUrls.push(`/uploads/${fileName}`)
+      }
+    }
+
+    body.vehicle_images = imageUrls
 
     const newVehicle = await createRecord(
       COLLECTION_NAME.REGISTERED_VEHICLE,
       body
-    );
+    )
 
     return Response.json({
       success: true,
-      message: "Vehicle registered successfully",
-      data: newVehicle
-    });
-
-  } catch (error) {
-    return Response.json(
-      { success: false, message: error.message },
-      { status: 500 }
-    );
+      data: newVehicle,
+    })
+  } catch (err) {
+    return Response.json({ success: false, message: err.message })
   }
 }
 

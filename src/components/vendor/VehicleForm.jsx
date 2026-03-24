@@ -1,19 +1,14 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { useForm } from "react-hook-form"
-import { zodResolver } from "@hookform/resolvers/zod"
-import * as z from "zod"
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form"
-import { Input } from "@/components/ui/input"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
+import { Spinner } from "@/components/ui/spinner"
 import {
   Select,
   SelectContent,
@@ -21,329 +16,484 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { ArrowLeft, Upload, X } from "lucide-react"
+import { Controller, useForm } from "react-hook-form"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { z } from "zod"
 
-const vehicleSchema = z.object({
-  license_plate_no: z.string().min(1, "License plate is required"),
-  registration_no: z.string().min(1, "Registration number is required"),
-  chassey_no: z.string().min(1, "Chassis number is required"),
-  vehicle_type: z.string().min(1, "Vehicle type is required"),
-  vehicle_model: z.string().min(1, "Vehicle model is required"),
-  vehicle_color: z.string().min(1, "Color is required"),
-  vehicle_brand_name: z.string().min(1, "Brand name is required"),
-  vehicle_year: z.number().min(1900).max(new Date().getFullYear()),
-  vehicle_model_name: z.string().min(1, "Model name is required"),
-  vehicle_rate: z.number().min(0),
-  vehicle_booking_status: z.enum(["Available", "Booked", "Maintenance"]),
-  vehicle_specification: z.string().min(1, "Specification is required"),
-})
+const transmissions = ["Automatic", "Manual"]
+const fuelTypes = ["Petrol", "Diesel", "Electric", "Hybrid"]
+const selectTriggerClass =
+  "h-11 w-full rounded-lg border border-border/40 bg-transparent px-3 text-sm font-normal focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
 
-export default function VehicleForm({ vehicle, onSuccess, onCancel }) {
-  const [vehicleTypes, setVehicleTypes] = useState([])
-  const [specifications, setSpecifications] = useState([])
-  const [loading, setLoading] = useState(false)
-  const [currentUser, setCurrentUser] = useState(null)
-
-  // Check authentication on mount
-  useEffect(() => {
-    checkAuth()
-    fetchOptions()
-    if (vehicle) {
-      form.reset(vehicle)
-    }
-  }, [vehicle])
-
-  const checkAuth = async () => {
-    try {
-      const res = await fetch("/api/auth/me", { credentials: "include" })
-      const data = await res.json()
-      if (data.success) {
-        setCurrentUser(data.user)
-      } else {
-        setCurrentUser(null)
-      }
-    } catch (error) {
-      console.error("Auth check error:", error)
-      setCurrentUser(null)
-    }
+const parseOptionalNumber = (value) => {
+  if (value === "" || value === undefined || value === null) {
+    return undefined
   }
 
-  const form = useForm({
-    resolver: zodResolver(vehicleSchema),
-    defaultValues: vehicle || {
-      license_plate_no: "",
-      registration_no: "",
-      chassey_no: "",
-      vehicle_type: "",
-      vehicle_model: "",
-      vehicle_color: "",
-      vehicle_brand_name: "",
-      vehicle_year: new Date().getFullYear(),
-      vehicle_model_name: "",
-      vehicle_rate: 0,
-      vehicle_booking_status: "Available",
-      vehicle_specification: "",
-    },
+  const parsed = Number(value)
+  if (Number.isNaN(parsed)) {
+    return value
+  }
+  return parsed
+}
+
+const vehicleFormSchema = z.object({
+  vehicle_brand_name: z.string().min(1, "Brand is required"),
+  vehicle_model_name: z.string().min(1, "Model is required"),
+  vehicle_year: z.preprocess(
+    parseOptionalNumber,
+    z
+      .number()
+      .optional()
+      .refine(
+        (val) => val === undefined || (Number.isInteger(val) && val > 0),
+        { message: "Invalid year" },
+      ),
+  ),
+  vehicle_color: z.string().min(1, "Color is required"),
+  description: z.string().optional(),
+  seatingcapacity: z.preprocess(
+    parseOptionalNumber,
+    z.number().int().min(1, "Enter a valid seating capacity").optional(),
+  ),
+  transmission: z.string().min(1, "Select transmission"),
+  fueltype: z.string().min(1, "Select fuel type"),
+  vehicle_rate: z.preprocess(
+    (value) => Number(value),
+    z.number().gt(0, "Rate must be greater than ₹0"),
+  ),
+  pickup_location: z.string().min(1, "Location is required"),
+  license_plate_no: z.string().min(1, "License plate is required"),
+  chassey_no: z.string().min(1, "Chassis number is required"),
+  registration_certificate: z
+    .string()
+    .min(1, "Registration certificate is required"),
+});
+
+const defaultVehicleValues = {
+  vehicle_brand_name: "",
+  vehicle_model_name: "",
+  vehicle_year: undefined,
+  vehicle_color: "",
+  description: "",
+  seatingcapacity: undefined,
+  transmission: "",
+  fueltype: "",
+  vehicle_rate: undefined,
+  pickup_location: "",
+  license_plate_no: "",
+  chassey_no: "",
+  registration_certificate: "",
+}
+
+export default function VehicleForm({ vehicle }) {
+  const router = useRouter()
+
+  const [isLoading, setIsLoading] = useState(false)
+  const [images, setImages] = useState([])
+  const [imageFiles, setImageFiles] = useState([])
+  const [currentUser, setCurrentUser] = useState(null)
+
+  const {
+    register,
+    handleSubmit,
+    control,
+    reset,
+    formState: { errors },
+  } = useForm({
+    resolver: zodResolver(vehicleFormSchema),
+    defaultValues: defaultVehicleValues,
   })
 
   useEffect(() => {
-    fetchOptions()
-    if (vehicle) {
-      form.reset(vehicle)
+    const checkAuth = async () => {
+      const res = await fetch("/api/auth/me", { credentials: "include" })
+      const data = await res.json()
+      if (data.success) setCurrentUser(data.user)
     }
-  }, [vehicle])
 
-  const fetchOptions = async () => {
-    try {
-      const [typesRes, specsRes] = await Promise.all([
-        fetch("/api/vehicleType"),
-        fetch("/api/vehicleSpecification"),
-      ])
-      const typesData = await typesRes.json()
-      const specsData = await specsRes.json()
-      if (typesData.success) setVehicleTypes(typesData.data)
-      if (specsData.success) setSpecifications(specsData.data)
-    } catch (error) {
-      console.error("Failed to fetch options", error)
+    checkAuth()
+
+    if (vehicle) {
+      reset({
+        vehicle_brand_name: vehicle.vehicle_brand_name || "",
+        vehicle_model_name: vehicle.vehicle_model_name || "",
+        vehicle_year: vehicle.vehicle_year ?? undefined,
+        vehicle_color: vehicle.vehicle_color || "",
+        description: vehicle.description || "",
+        seatingcapacity: vehicle.seatingcapacity ?? undefined,
+        transmission: vehicle.transmission || "",
+        fueltype: vehicle.fueltype || "",
+        vehicle_rate: vehicle.vehicle_rate ?? undefined,
+        pickup_location: vehicle.pickup_location || "",
+        license_plate_no: vehicle.license_plate_no || "",
+        chassey_no: vehicle.chassey_no || "",
+        registration_certificate: vehicle.registration_certificate || "",
+      })
+      setImages(vehicle.vehicle_images || [])
     }
+  }, [vehicle, reset])
+
+  const handleImageUpload = (e) => {
+    const files = Array.from(e.target.files)
+    const previews = files.map((file) => URL.createObjectURL(file))
+
+    setImages((prev) => [...prev, ...previews])
+    setImageFiles((prev) => [...prev, ...files])
   }
 
-  const onSubmit = async (data) => {
-    setLoading(true)
+  const removeImage = (index) => {
+    setImages(images.filter((_, i) => i !== index))
+    setImageFiles(imageFiles.filter((_, i) => i !== index))
+  }
+
+  const onSubmit = async (values) => {
+    setIsLoading(true)
+
     try {
-      if (!currentUser) {
-        alert("User not authenticated")
-        return
-      }
-      const payload = { ...data, vendor_id: currentUser.userId }
+      const form = new FormData()
+
+      Object.entries(values).forEach(([key, value]) => {
+        if (value === undefined || value === null) return
+        form.append(key, value.toString())
+      })
+
+      form.append("vendor_id", currentUser?.userId)
+
+      imageFiles.forEach((file) => {
+        form.append("images", file)
+      })
+
       const method = vehicle ? "PUT" : "POST"
-      const url = vehicle ? `/api/registeredVehicle/${vehicle._id}` : "/api/registeredVehicle"
+      const url = vehicle
+        ? `/api/registeredVehicle/${vehicle._id}`
+        : "/api/registeredVehicle"
+
       const res = await fetch(url, {
         method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        body: form,
       })
-      const result = await res.json()
-      if (result.success) {
-        onSuccess()
+
+      const data = await res.json()
+
+      if (data.success) {
+        router.push("/vendor/vehicles")
       } else {
-        alert(result.message)
+        alert(data.message)
       }
-    } catch (error) {
-      console.error("Failed to save vehicle", error)
-      alert("Failed to save vehicle: " + error.message)
-    } finally {
-      setLoading(false)
+    } catch (err) {
+      console.error(err)
+      alert("Error submitting form")
     }
+
+    setIsLoading(false)
   }
 
   return (
-    <div className="bg-white rounded-lg shadow-sm border">
-      <div className="p-8 border-b">
-        <h2 className="text-2xl font-semibold">{vehicle ? "Edit Vehicle" : "Add Vehicle"}</h2>
+    <div className="space-y-6">
+      {/* HEADER */}
+      <div className="flex items-center gap-4">
+        <Button variant="ghost" size="icon" asChild>
+          <Link href="/vendor/vehicles">
+            <ArrowLeft className="h-5 w-5" />
+          </Link>
+        </Button>
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">
+            {vehicle ? "Edit Car" : "Add New Car"}
+          </h1>
+          <p className="text-muted-foreground">List your car for rent</p>
+        </div>
       </div>
-      <div className="p-8">
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <FormField
-                control={form.control}
-                name="license_plate_no"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-sm font-medium">License Plate</FormLabel>
-                    <FormControl>
-                      <Input {...field} className="h-11" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="registration_no"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-sm font-medium">Registration Number</FormLabel>
-                    <FormControl>
-                      <Input {...field} className="h-11" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="chassey_no"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-sm font-medium">Chassis Number</FormLabel>
-                    <FormControl>
-                      <Input {...field} className="h-11" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="vehicle_brand_name"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-sm font-medium">Brand Name</FormLabel>
-                    <FormControl>
-                      <Input {...field} className="h-11" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="vehicle_model"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-sm font-medium">Model Code</FormLabel>
-                    <FormControl>
-                      <Input {...field} className="h-11" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="vehicle_model_name"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-sm font-medium">Model Name</FormLabel>
-                    <FormControl>
-                      <Input {...field} className="h-11" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="vehicle_color"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-sm font-medium">Color</FormLabel>
-                    <FormControl>
-                      <Input {...field} className="h-11" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="vehicle_year"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-sm font-medium">Year</FormLabel>
-                    <FormControl>
-                      <Input type="number" {...field} onChange={(e) => field.onChange(parseInt(e.target.value))} className="h-11" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="vehicle_rate"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-sm font-medium">Rate (per day)</FormLabel>
-                    <FormControl>
-                      <Input type="number" step="0.01" {...field} onChange={(e) => field.onChange(parseFloat(e.target.value))} className="h-11" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="vehicle_booking_status"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-sm font-medium">Status</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger className="h-11">
-                          <SelectValue placeholder="Select status" />
+
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+        <div className="grid gap-6 lg:grid-cols-2">
+          {/* BASIC */}
+          <Card className="shadow-sm border border-border/20">
+            <CardHeader>
+              <CardTitle>Basic Information</CardTitle>
+              <CardDescription>Describe your car so guests know what to expect.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label>Brand<span className="text-red-500">*</span></Label>
+                  <Input
+                    id="vehicle_brand_name"
+                    placeholder="e.g., Tesla"
+                    {...register("vehicle_brand_name")}
+                    aria-invalid={errors.vehicle_brand_name ? "true" : undefined}
+                  />
+                  {errors.vehicle_brand_name && (
+                    <p className="text-xs text-destructive mt-1">{errors.vehicle_brand_name.message}</p>
+                  )}
+                </div>
+                <div className="space-y-2">
+                  <Label>Model<span className="text-red-500">*</span></Label>
+                  <Input
+                    id="vehicle_model_name"
+                    placeholder="e.g., Model 3"
+                    {...register("vehicle_model_name")}
+                    aria-invalid={errors.vehicle_model_name ? "true" : undefined}
+                  />
+                  {errors.vehicle_model_name && (
+                    <p className="text-xs text-destructive mt-1">{errors.vehicle_model_name.message}</p>
+                  )}
+                </div>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label>Year</Label>
+                  <Input
+                    id="vehicle_year"
+                    type="number"
+                    placeholder="e.g., 2024"
+                    {...register("vehicle_year", { valueAsNumber: true })}
+                    aria-invalid={errors.vehicle_year ? "true" : undefined}
+                  />
+                  {errors.vehicle_year && (
+                    <p className="text-xs text-destructive mt-1">{errors.vehicle_year.message}</p>
+                  )}
+                </div>
+                <div className="space-y-2">
+                  <Label>Color<span className="text-red-500">*</span></Label>
+                  <Input
+                    id="vehicle_color"
+                    placeholder="e.g., Pearl White"
+                    {...register("vehicle_color")}
+                    aria-invalid={errors.vehicle_color ? "true" : undefined}
+                  />
+                  {errors.vehicle_color && (
+                    <p className="text-xs text-destructive mt-1">{errors.vehicle_color.message}</p>
+                  )}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Description<span className="text-red-500">*</span></Label>
+                <Textarea
+                  id="description"
+                  placeholder="Describe your car, its condition, and any special features..."
+                  {...register("description")}
+                  rows={4}
+                />
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* SPEC */}
+          <Card className="shadow-sm border border-border/40">
+            <CardHeader>
+              <CardTitle>Specifications</CardTitle>
+              <CardDescription>Share technical details that matter for renters.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label>Number of Seats</Label>
+                  <Input
+                    id="seatingcapacity"
+                    type="number"
+                    min={1}
+                    placeholder="e.g., 5"
+                    {...register("seatingcapacity", { valueAsNumber: true })}
+                    aria-invalid={errors.seatingcapacity ? "true" : undefined}
+                  />
+                  {errors.seatingcapacity && (
+                    <p className="text-xs text-destructive mt-1">{errors.seatingcapacity.message}</p>
+                  )}
+                </div>
+                <div className="space-y-2">
+                  <Label>Transmission<span className="text-red-500">*</span></Label>
+                  <Controller
+                    control={control}
+                    name="transmission"
+                    render={({ field }) => (
+                      <Select
+                        value={field.value || ""}
+                        onValueChange={field.onChange}
+                      >
+                        <SelectTrigger className={selectTriggerClass}>
+                          <SelectValue placeholder="Select transmission" />
                         </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="Available">Available</SelectItem>
-                        <SelectItem value="Booked">Booked</SelectItem>
-                        <SelectItem value="Maintenance">Maintenance</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="vehicle_type"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-sm font-medium">Vehicle Type</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger className="h-11">
-                          <SelectValue placeholder="Select type" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {vehicleTypes.map((type) => (
-                          <SelectItem key={type._id} value={type._id}>
-                            {type.vehicle_type}
+                        <SelectContent position="popper" side="bottom" align="start">
+                          {transmissions.map((t) => (
+                            <SelectItem key={t} value={t}>
+                              {t}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                  {errors.transmission && (
+                    <p className="text-xs text-destructive mt-1">{errors.transmission.message}</p>
+                  )}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Fuel Type<span className="text-red-500">*</span></Label>
+                <Controller
+                  control={control}
+                  name="fueltype"
+                  render={({ field }) => (
+                    <Select
+                      value={field.value || ""}
+                      onValueChange={field.onChange}
+                    >
+                      <SelectTrigger className={selectTriggerClass}>
+                        <SelectValue placeholder="Select fuel type" />
+                      </SelectTrigger>
+                      <SelectContent position="popper" side="bottom" align="start">
+                        {fuelTypes.map((f) => (
+                          <SelectItem key={f} value={f}>
+                            {f}
                           </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
-                    <FormMessage />
-                  </FormItem>
+                  )}
+                />
+                {errors.fueltype && (
+                  <p className="text-xs text-destructive mt-1">{errors.fueltype.message}</p>
                 )}
-              />
-              <FormField
-                control={form.control}
-                name="vehicle_specification"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-sm font-medium">Specification</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger className="h-11">
-                          <SelectValue placeholder="Select specification" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {specifications.map((spec) => (
-                          <SelectItem key={spec._id} value={spec._id}>
-                            {spec.fueltype} - {spec.transmission} - {spec.seatingcapacity} seats
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* PRICING */}
+          <Card className="shadow-sm border border-border/40">
+            <CardHeader>
+              <CardTitle>Pricing</CardTitle>
+              <CardDescription>Hourly rate in Indian Rupees (₹). Enter a number above ₹0.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-2">
+                <Label>Hourly Rate (₹) <span className="text-red-500">*</span></Label>
+                <Input
+                  id="vehicle_rate"
+                  type="number"
+                  min={1}
+                  step="0.01"
+                  inputMode="decimal"
+                  placeholder="e.g., 250"
+                  {...register("vehicle_rate", { valueAsNumber: true })}
+                  aria-invalid={errors.vehicle_rate ? "true" : undefined}
+                />
+                {errors.vehicle_rate && (
+                  <p className="text-xs text-destructive mt-1">{errors.vehicle_rate.message}</p>
                 )}
-              />
+              </div>
+              <div className="mt-4 space-y-2">
+                <Label>Location <span className="text-red-500">*</span></Label>
+                <Input
+                  id="pickup_location"
+                  placeholder="Pickup or storage location"
+                  {...register("pickup_location")}
+                  aria-invalid={errors.pickup_location ? "true" : undefined}
+                />
+                {errors.pickup_location && (
+                  <p className="text-xs text-destructive mt-1">{errors.pickup_location.message}</p>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* LEGAL */}
+          <Card className="shadow-sm border border-border/40">
+            <CardHeader>
+              <CardTitle>Legal Documents</CardTitle>
+              <CardDescription>Record required identifiers for registration and compliance.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-2">
+                <Label>License Plate No. <span className="text-red-500">*</span></Label>
+                <Input
+                  id="license_plate_no"
+                  placeholder="e.g., KA 01 AB 1234"
+                  {...register("license_plate_no")}
+                  aria-invalid={errors.license_plate_no ? "true" : undefined}
+                />
+                {errors.license_plate_no && (
+                  <p className="text-xs text-destructive mt-1">{errors.license_plate_no.message}</p>
+                )}
+              </div>
+              <div className="mt-4 space-y-2">
+                <Label>Chassis No. <span className="text-red-500">*</span></Label>
+                <Input
+                  id="chassey_no"
+                  placeholder="Enter chassis number"
+                  {...register("chassey_no")}
+                  aria-invalid={errors.chassey_no ? "true" : undefined}
+                />
+                {errors.chassey_no && (
+                  <p className="text-xs text-destructive mt-1">{errors.chassey_no.message}</p>
+                )}
+              </div>
+              <div className="mt-4 space-y-2">
+                <Label>Registration Certificate <span className="text-red-500">*</span></Label>
+                <Input
+                  id="registration_certificate"
+                  placeholder="Document reference or number"
+                  {...register("registration_certificate")}
+                  aria-invalid={errors.registration_certificate ? "true" : undefined}
+                />
+                {errors.registration_certificate && (
+                  <p className="text-xs text-destructive mt-1">{errors.registration_certificate.message}</p>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* PHOTOS */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Photos</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid gap-4 sm:grid-cols-4">
+
+              {images.map((img, index) => (
+                <div key={index} className="relative aspect-[4/3] rounded-lg border overflow-hidden">
+                  <Button
+                    variant="destructive"
+                    size="icon"
+                    className="absolute right-2 top-2 h-6 w-6"
+                    onClick={() => removeImage(index)}
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+
+                  <img src={img} className="h-full w-full object-cover" />
+                </div>
+              ))}
+
+              <label className="flex aspect-[4/3] cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed hover:border-primary">
+                <Upload className="h-8 w-8 text-muted-foreground" />
+                <input type="file" multiple className="hidden" onChange={handleImageUpload} />
+              </label>
+
             </div>
-            <div className="flex justify-end gap-4 pt-6 border-t">
-              <Button type="button" variant="outline" onClick={onCancel} className="px-6 h-11">
-                Cancel
-              </Button>
-              <Button type="submit" disabled={loading} className="px-6 h-11 bg-blue-600 hover:bg-blue-700">
-                {loading ? "Saving..." : vehicle ? "Update Vehicle" : "Add Vehicle"}
-              </Button>
-            </div>
-          </form>
-        </Form>
-      </div>
+          </CardContent>
+        </Card>
+
+        {/* SUBMIT */}
+        <div className="flex justify-end gap-4">
+          <Button variant="outline" asChild className="p-4.25 text-md">
+            <Link href="/vendor/vehicles">Cancel</Link>
+          </Button>
+
+          <Button type="submit" disabled={isLoading} className="cursor-pointer p-4.25 text-md">
+            {isLoading && <Spinner className="mr-2" />}
+            {vehicle ? "Update Car" : "Add Car"}
+          </Button>
+        </div>
+
+      </form>
     </div>
   )
 }
