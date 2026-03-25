@@ -28,16 +28,11 @@ import {
   LayoutDashboard,
   Calendar,
   FileText,
-  Settings,
   ChevronsUpDown,
   LogOut,
-  User,
-  CarFront,
   Users,
-  BarChart3,
-  Shield,
+  CarFront,
   CreditCard,
-  Bell,
   HelpCircle,
 } from "lucide-react"
 import { logoutUser, getUserDetails } from "@/utils/helper"
@@ -61,11 +56,8 @@ const vendorNav = [
 
 const adminNav = [
   { href: "/admin/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/admin/users", label: "Users", icon: Users },
-  { href: "/admin/cars", label: "All Cars", icon: Car },
-  { href: "/admin/bookings", label: "All Bookings", icon: Calendar },
-  { href: "/admin/analytics", label: "Analytics", icon: BarChart3 },
-  { href: "/admin/verification", label: "Verification", icon: Shield },
+  { href: "/admin/users", label: "User Approvals", icon: Users },
+  { href: "/admin/cars", label: "Cars", icon: CarFront },
 ]
 
 
@@ -147,20 +139,22 @@ export function DashboardSidebar() {
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
-        <SidebarGroup>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              <SidebarMenuItem>
-                <SidebarMenuButton asChild>
-                  <Link href="/help">
-                    <HelpCircle className="h-4 w-4" />
-                    <span>Help & Support</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+        {!pathname.startsWith("/admin") && (
+          <SidebarGroup>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild>
+                    <Link href="/help">
+                      <HelpCircle className="h-4 w-4" />
+                      <span>Help & Support</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
       </SidebarContent>
       <SidebarFooter>
         <SidebarMenu>

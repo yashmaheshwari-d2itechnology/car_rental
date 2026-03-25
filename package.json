@@ -6,7 +6,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "seed:roles": "node scripts/seedRoles.js",
+    "seed:users": "node scripts/seedUsers.js",
+    "seed:all": "node scripts/seedRoles.js && node scripts/seedUsers.js"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

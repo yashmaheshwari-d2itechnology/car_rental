@@ -45,6 +45,11 @@ const registeredVehicleSchema = new mongoose.Schema({
     enum: ["Available", "Booked", "Maintenance"],
     default: "Available",
   },
+  approval_status: {
+    type: String,
+    enum: ["Pending", "Approved", "Rejected"],
+    default: "Pending",
+  },
   rating: {
     type: Number,
     min: 0,

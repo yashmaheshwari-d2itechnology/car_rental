@@ -40,33 +40,38 @@ export async function GET(req, context) {
 export async function PUT(req, { params }) {
   try {
     await connectDB()
+    const contentType = req.headers.get("content-type") || ""
+    const body = {}
 
-    const formData = await req.formData()
-    const body = Object.fromEntries(formData)
+    if (contentType.includes("application/json")) {
+      Object.assign(body, await req.json())
+    } else {
+      const formData = await req.formData()
+      Object.assign(body, Object.fromEntries(formData))
 
-    if (body.vehicle_year) body.vehicle_year = Number(body.vehicle_year)
-    if (body.vehicle_rate) body.vehicle_rate = Number(body.vehicle_rate)
-    if (body.seatingcapacity) body.seatingcapacity = Number(body.seatingcapacity)
+      if (body.vehicle_year) body.vehicle_year = Number(body.vehicle_year)
+      if (body.vehicle_rate) body.vehicle_rate = Number(body.vehicle_rate)
+      if (body.seatingcapacity) body.seatingcapacity = Number(body.seatingcapacity)
 
-    const files = formData.getAll("vehicle_images")
-    const imageUrls = []
+      const files = formData.getAll("vehicle_images")
+      const imageUrls = []
 
-    for (const file of files) {
-      if (!file || !file.name) continue
+      for (const file of files) {
+        if (!file || !file.name) continue
 
-      const bytes = await file.arrayBuffer()
-      const buffer = Buffer.from(bytes)
+        const bytes = await file.arrayBuffer()
+        const buffer = Buffer.from(bytes)
 
-      const fileName = `${Date.now()}-${file.name.replace(/\s/g, "")}`
-      const filePath = path.join(process.cwd(), "public/uploads", fileName)
+        const fileName = `${Date.now()}-${file.name.replace(/\s/g, "")}`
+        const filePath = path.join(process.cwd(), "public/uploads", fileName)
 
-      fs.writeFileSync(filePath, buffer)
+        fs.writeFileSync(filePath, buffer)
+        imageUrls.push(`/uploads/${fileName}`)
+      }
 
-      imageUrls.push(`/uploads/${fileName}`)
-    }
-
-    if (imageUrls.length > 0) {
-      body.vehicle_images = imageUrls
+      if (imageUrls.length > 0) {
+        body.vehicle_images = imageUrls
+      }
     }
 
     const updatedVehicle = await updateRecordByKey(

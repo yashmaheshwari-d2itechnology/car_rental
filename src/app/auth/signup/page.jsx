@@ -27,6 +27,12 @@ export default function Signup() {
   const [otp, setOtp] = useState("")
   const [isLoading, setIsLoading] = useState(false)
 
+  const getRedirectPathByRole = (role) => {
+    if (role === "admin") return "/admin/dashboard"
+    if (role === "vendor") return "/vendor/dashboard"
+    return "/customer/dashboard"
+  }
+
   const generateOtp = async (e) => {
     e.preventDefault()
     setIsLoading(true)
@@ -81,8 +87,7 @@ export default function Signup() {
         const data = await res.json()
 
         if (data.success) {
-          if (data.role === "customer") router.push("/customer/dashboard")
-          if (data.role === "vendor") router.push("/vendor/dashboard")
+          router.push(getRedirectPathByRole(data.role))
         } else {
           toast.error(data.message)
         }

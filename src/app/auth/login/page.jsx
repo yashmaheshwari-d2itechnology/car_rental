@@ -22,6 +22,12 @@ export default function Login() {
   const [step, setStep] = useState(STEP.EMAIL)
   const [isLoading, setIsLoading] = useState(false)
 
+  const getRedirectPathByRole = (role) => {
+    if (role === "admin") return "/admin/dashboard"
+    if (role === "vendor") return "/vendor/dashboard"
+    return "/customer/dashboard"
+  }
+
   const generateOtp = async (e) => {
     e.preventDefault()
     setIsLoading(true)
@@ -65,11 +71,7 @@ export default function Login() {
         const data = await res.json()
 
         if (data.success) {
-          if (data.role === "customer") {
-            router.push("/customer/dashboard")
-          } else if (data.role === "vendor") {
-            router.push("/vendor/dashboard")
-          }
+          router.push(getRedirectPathByRole(data.role))
         } else {
           toast.error(data.message)
         }
