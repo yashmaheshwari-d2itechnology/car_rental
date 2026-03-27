@@ -41,9 +41,9 @@ import { logoutUser, getUserDetails } from "@/utils/helper"
 const customerNav = [
   { href: "/customer/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/customer/browse", label: "Browse Cars", icon: CarFront },
-  { href: "/customer/bookings", label: "My Bookings", icon: Calendar },
-  { href: "/customer/documents", label: "Documents", icon: FileText },
-  { href: "/customer/payments", label: "Payments", icon: CreditCard },
+  // { href: "/customer/bookings", label: "My Bookings", icon: Calendar },
+  { href: "/customer/profile", label: "Profile", icon: FileText },
+  // { href: "/customer/payments", label: "Payments", icon: CreditCard },
 ]
 
 const vendorNav = [
